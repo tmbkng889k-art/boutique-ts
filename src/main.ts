@@ -1,14 +1,16 @@
 import "./style.css";
 import { catalogue } from "./catalogue.ts";
-import { formatPrix, trierProduits, estTri} from "./outils.ts";
+import { formatPrix, trierProduits, estTri } from "./outils.ts";
 
 import {
- ajouterAuPanier,
+  ajouterAuPanier,
   retirerDuPanier,
   changerQuantite,
   nombreArticles,
-  totalPanier,
   quantiteDans,
+  codeValide,
+  resumeCommande,
+  CODE_PROMO,
 } from "./panier.ts";
 import type { Produit, LignePanier, Tri } from "./types.ts";
 
@@ -30,6 +32,15 @@ const messagePanierVide = trouver<HTMLParagraphElement>("#panier-vide");
 const boutonVider = trouver<HTMLButtonElement>("#vider-panier");
 const choixTri = trouver<HTMLSelectElement>("#tri");
 let triActuel: Tri = "aucun";
+const formPromo = trouver<HTMLFormElement>("#form-promo");
+const champCodePromo = trouver<HTMLInputElement>("#code-promo");
+const messagePromo = trouver<HTMLParagraphElement>("#message-promo");
+const zoneSousTotal = trouver<HTMLSpanElement>("#sous-total");
+const zoneRemise = trouver<HTMLSpanElement>("#remise");
+const zoneLivraison = trouver<HTMLSpanElement>("#livraison");
+
+let codeActuel = "";
+
 
 
 let panier: LignePanier[] = [];
@@ -87,6 +98,20 @@ function produitsAffiches(): Produit[] {
   return trierProduits(filtres, triActuel);
 }
 
+formPromo.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const saisie = champCodePromo.value;
+
+  if (codeValide(saisie)) {
+    codeActuel = saisie;
+    messagePromo.textContent = `Code ${CODE_PROMO} appliqué : 10 % de remise.`;
+  } else {
+    codeActuel = "";
+    messagePromo.textContent = "Code inconnu.";
+  }
+
+  afficherPanier();
+});
 
 function afficherCatalogue(): void {
   const produits = produitsAffiches();
@@ -149,7 +174,13 @@ function afficherPanier(): void {
   boutonVider.disabled = estVide;
 
   listePanier.replaceChildren(...panier.map(creerLignePanier));
-  zoneTotal.textContent = formatPrix(totalPanier(panier));
+
+  const resume = resumeCommande(panier, codeActuel);
+  zoneSousTotal.textContent = formatPrix(resume.sousTotal);
+  zoneRemise.textContent = formatPrix(resume.remise);
+  zoneLivraison.textContent =
+    !estVide && resume.livraison === 0 ? "Offerte" : formatPrix(resume.livraison);
+  zoneTotal.textContent = formatPrix(resume.total);
   compteur.textContent = String(nombreArticles(panier));
 }
 
