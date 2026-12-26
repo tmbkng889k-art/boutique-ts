@@ -1,6 +1,15 @@
 import type { LignePanier, Produit } from "./types.ts";
 
+export function quantiteDans(panier: LignePanier[], idProduit: number): number {
+  const ligne = panier.find((item) => item.produit.id === idProduit);
+  return ligne ? ligne.quantite : 0;
+}
+
 export function ajouterAuPanier(panier: LignePanier[], produit: Produit): LignePanier[] {
+  if (quantiteDans(panier, produit.id) >= produit.stock) {
+    return panier;
+  }
+
   const dejaPresent = panier.some((ligne) => ligne.produit.id === produit.id);
 
   if (!dejaPresent) {
