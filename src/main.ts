@@ -1,6 +1,7 @@
 import "./style.css";
 import { catalogue } from "./catalogue.ts";
-import { formatPrix } from "./outils.ts";
+import { formatPrix, trierProduits, estTri} from "./outils.ts";
+
 import {
  ajouterAuPanier,
   retirerDuPanier,
@@ -9,7 +10,7 @@ import {
   totalPanier,
   quantiteDans,
 } from "./panier.ts";
-import type { Produit, LignePanier } from "./types.ts";
+import type { Produit, LignePanier, Tri } from "./types.ts";
 
 function trouver<T extends HTMLElement>(selecteur: string): T {
   const element = document.querySelector<T>(selecteur);
@@ -27,6 +28,9 @@ const champRecherche = trouver<HTMLInputElement>("#recherche");
 const filtreCategorie = trouver<HTMLSelectElement>("#filtre-categorie");
 const messagePanierVide = trouver<HTMLParagraphElement>("#panier-vide");
 const boutonVider = trouver<HTMLButtonElement>("#vider-panier");
+const choixTri = trouver<HTMLSelectElement>("#tri");
+let triActuel: Tri = "aucun";
+
 
 let panier: LignePanier[] = [];
 
@@ -73,13 +77,16 @@ function produitsAffiches(): Produit[] {
   const texte = champRecherche.value.trim().toLowerCase();
   const categorie = filtreCategorie.value;
 
-  return catalogue.filter((produit) => {
+  const filtres = catalogue.filter((produit) => {
     const correspondCategorie =
       categorie === "toutes" || produit.categorie === categorie;
     const correspondRecherche = produit.nom.toLowerCase().includes(texte);
     return correspondCategorie && correspondRecherche;
   });
+
+  return trierProduits(filtres, triActuel);
 }
+
 
 function afficherCatalogue(): void {
   const produits = produitsAffiches();
@@ -148,6 +155,13 @@ function afficherPanier(): void {
 
 champRecherche.addEventListener("input", afficherCatalogue);
 filtreCategorie.addEventListener("change", afficherCatalogue);
+choixTri.addEventListener("change", () => {
+  if (estTri(choixTri.value)) {
+    triActuel = choixTri.value;
+    afficherCatalogue();
+  }
+});
+
 
 boutonVider.addEventListener("click", () => {
   if (confirm("Voulez-vous vraiment vider le panier ?")) {
